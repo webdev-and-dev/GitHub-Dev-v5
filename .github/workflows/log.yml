@@ -1,8 +1,7 @@
 name: Daily Routine Logger
 
 on:
-  issue_comment:
-    types: [created]
+  workflow_dispatch: # 改成手動觸發
 
 permissions:
   contents: write
@@ -10,54 +9,64 @@ permissions:
 
 jobs:
   log_to_file:
-    if: github.event.issue.number == 1
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Create or update log file
+      - name: Fetch today's comments and update log file
         env:
-          COMMENT_BODY: ${{ github.event.comment.body }}
-          CREATED_AT: ${{ github.event.comment.created_at }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ISSUE_NUMBER: 1
         run: |
           export TZ="Asia/Taipei"
           FILE="每天做事的規律.txt"
-
-          # 取得留言當下的日期 (YYYYMMDD) 與時間 (HH:MM)
-          TODAY=$(date -d "$CREATED_AT" +"%Y%m%d")
-          TIME_HM=$(date -d "$CREATED_AT" +"%H:%M")
-
-          # 清理留言內容：去除多餘空白與換行
-          RAW_MSG=$(echo "$COMMENT_BODY" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
-
-          # 只紀錄符合格式的任務完成訊息，或玩手機/睡覺狀態
-          ACTION=""
-          if echo "$RAW_MSG" | grep -qE "^${TODAY}，.+，完成！$"; then
-            # 去掉前面的日期與逗號，只保留「動作，完成！」
-            ACTION=$(echo "$RAW_MSG" | sed "s/^${TODAY}，//")
-          elif echo "$RAW_MSG" | grep -qE "有人正在玩手機，請等待（[0-9]+分鐘）"; then
-            ACTION="$RAW_MSG"
-          elif echo "$RAW_MSG" | grep -qF "他已經玩完手機了，睡覺"; then
-            ACTION="$RAW_MSG"
-          else
-            # 非指定格式（例如純聊天或非當日補簽），不寫入檔案
-            exit 0
-          fi
+          TODAY=$(date +"%Y%m%d")
 
           # 如果檔案不存在，由腳本自動建立並寫入標題
           if [ ! -f "$FILE" ]; then
             echo "<———以下是每日數據———>" > "$FILE"
           fi
 
-          # 檢查檔案內是否已經有今天的日期區塊，沒有就新增
-          if ! grep -q "^${TODAY}：" "$FILE"; then
-            echo "" >> "$FILE"
-            echo "${TODAY}：" >> "$FILE"
-          fi
+          # 抓取 Issue #1 的所有留言 (含建立時間與內容)
+          gh api --paginate "repos/${REPO}/issues/${ISSUE_NUMBER}/comments" --jq '.[] | [.created_at, (.body | gsub("[\r\n]+"; " "))] | @tsv' | while IFS=$'\t' read -r CREATED_AT BODY; do
+            # 轉換留言時間為台灣日期與時間
+            COMMENT_DATE=$(date -d "$CREATED_AT" +"%Y%m%d")
+            TIME_HM=$(date -d "$CREATED_AT" +"%H:%M")
 
-          # 寫入「幾點幾分 動作」
-          echo "${TIME_HM} ${ACTION}" >> "$FILE"
+            # 只處理今天的留言
+            if [ "$COMMENT_DATE" != "$TODAY" ]; then
+              continue
+            fi
+
+            # 去除前後空白
+            RAW_MSG=$(echo "$BODY" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+
+            # 篩選有效格式並整理文字
+            ACTION=""
+            if echo "$RAW_MSG" | grep -qE "^${TODAY}，.+，完成！$"; then
+              ACTION=$(echo "$RAW_MSG" | sed "s/^${TODAY}，//")
+            elif echo "$RAW_MSG" | grep -qE "有人正在玩手機，請等待（[0-9]+分鐘）"; then
+              ACTION="$RAW_MSG"
+            elif echo "$RAW_MSG" | grep -qF "他已經玩完手機了，睡覺"; then
+              ACTION="$RAW_MSG"
+            else
+              continue
+            fi
+
+            # 若檔案內尚未有今天的日期區塊，則新增
+            if ! grep -q "^${TODAY}：" "$FILE"; then
+              echo "" >> "$FILE"
+              echo "${TODAY}：" >> "$FILE"
+            fi
+
+            LINE="${TIME_HM} ${ACTION}"
+            # 避免重複寫入同一筆紀錄
+            if ! grep -qF "$LINE" "$FILE"; then
+              echo "$LINE" >> "$FILE"
+            fi
+          done
 
       - name: Commit and push changes
         run: |
