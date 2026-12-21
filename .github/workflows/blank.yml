@@ -1,0 +1,203 @@
+name: 睡前任務闖關清單 🌙 (公開版・時間超寬裕)
+
+on:
+  workflow_dispatch: # 手動點一下啟動今天的任務流程
+
+permissions:
+  issues: read
+
+env:
+  ISSUE_NUMBER: 1
+
+jobs:
+  # ===== Job 1: 寫作業 =====
+  job1_homework:
+    name: "1. 寫作業"
+    runs-on: ubuntu-latest
+    timeout-minutes: 360 # 獨立享有 6 小時等待上限
+    steps:
+      - name: 等待「寫作業，完成！」
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          export TZ="Asia/Taipei"
+          TODAY=$(date +"%Y%m%d")
+          EXPECTED_MSG="${TODAY}，寫作業，完成！"
+          echo "⏳ 等待 Issue #${ISSUE_NUMBER} 出現：${EXPECTED_MSG}"
+          while true; do
+            if gh api "repos/${REPO}/issues/${ISSUE_NUMBER}/comments" --jq '.[].body' | grep -qF "$EXPECTED_MSG"; then
+              echo "✅ 收到確認，寫作業完成！"
+              break
+            fi
+            sleep 15
+          done
+
+  # ===== Job 2: 簽名聯絡簿 =====
+  job2_sign:
+    name: "2. 簽名聯絡簿"
+    needs: job1_homework
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: 等待「簽名聯絡簿，完成！」
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          export TZ="Asia/Taipei"
+          TODAY=$(date +"%Y%m%d")
+          EXPECTED_MSG="${TODAY}，簽名聯絡簿，完成！"
+          echo "⏳ 等待 Issue #${ISSUE_NUMBER} 出現：${EXPECTED_MSG}"
+          while true; do
+            if gh api "repos/${REPO}/issues/${ISSUE_NUMBER}/comments" --jq '.[].body' | grep -qF "$EXPECTED_MSG"; then
+              echo "✅ 收到確認，聯絡簿簽好囉！"
+              break
+            fi
+            sleep 15
+          done
+
+  # ===== Job 3: 收作業 =====
+  job3_pack:
+    name: "3. 收作業"
+    needs: job2_sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: 等待「收作業，完成！」
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          export TZ="Asia/Taipei"
+          TODAY=$(date +"%Y%m%d")
+          EXPECTED_MSG="${TODAY}，收作業，完成！"
+          echo "⏳ 等待 Issue #${ISSUE_NUMBER} 出現：${EXPECTED_MSG}"
+          while true; do
+            if gh api "repos/${REPO}/issues/${ISSUE_NUMBER}/comments" --jq '.[].body' | grep -qF "$EXPECTED_MSG"; then
+              echo "✅ 收到確認，作業收好了！"
+              break
+            fi
+            sleep 15
+          done
+
+  # ===== Job 4: 洗澡 =====
+  job4_shower:
+    name: "4. 洗澡"
+    needs: job3_pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: 等待「洗澡，完成！」
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          export TZ="Asia/Taipei"
+          TODAY=$(date +"%Y%m%d")
+          EXPECTED_MSG="${TODAY}，洗澡，完成！"
+          echo "⏳ 等待 Issue #${ISSUE_NUMBER} 出現：${EXPECTED_MSG}"
+          while true; do
+            if gh api "repos/${REPO}/issues/${ISSUE_NUMBER}/comments" --jq '.[].body' | grep -qF "$EXPECTED_MSG"; then
+              echo "✅ 收到確認，香噴噴洗完澡啦！"
+              break
+            fi
+            sleep 15
+          done
+
+  # ===== Job 5: 打給阿嬤 =====
+  job5_call_grandma:
+    name: "5. 打給阿嬤"
+    needs: job4_shower
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: 等待「打給阿嬤，完成！」
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          export TZ="Asia/Taipei"
+          TODAY=$(date +"%Y%m%d")
+          EXPECTED_MSG="${TODAY}，打給阿嬤，完成！"
+          echo "⏳ 等待 Issue #${ISSUE_NUMBER} 出現：${EXPECTED_MSG}"
+          while true; do
+            if gh api "repos/${REPO}/issues/${ISSUE_NUMBER}/comments" --jq '.[].body' | grep -qF "$EXPECTED_MSG"; then
+              echo "✅ 收到確認，跟阿嬤聊完天了！"
+              break
+            fi
+            sleep 15
+          done
+
+  # ===== Job 6: 休息 15 分鐘 =====
+  job6_rest:
+    name: "6. 休息 (15分鐘)"
+    needs: job5_call_grandma
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 自動倒數休息 15 分鐘
+        run: |
+          echo "🛋️ 辛苦了！進入 15 分鐘休息時間..."
+          sleep 900 # 15 分鐘 = 900 秒
+          echo "✅ 休息時間到，自動前往下一關！"
+
+  # ===== Job 7: 上床 (含玩手機動態等待) =====
+  job7_bed:
+    name: "7. 上床 (3分鐘 + 玩手機判斷)"
+    needs: job6_rest
+    runs-on: ubuntu-latest
+    timeout-minutes: 120 # 放寬到 2 小時，怎麼玩手機都夠等！
+    steps:
+      - name: 執行上床與玩手機偵測
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          echo "🛏️ 上床時間開始（基本 3 分鐘）..."
+          JOB7_START=$(date +%s)
+          JOB7_END=$((JOB7_START + 180)) # 3 分鐘
+
+          while [ $(date +%s) -lt $JOB7_END ]; do
+            LAST_COMMENT=$(gh api "repos/${REPO}/issues/${ISSUE_NUMBER}/comments" --jq '.[-1].body // empty')
+            
+            if echo "$LAST_COMMENT" | grep -qE "有人正在玩手機，請等待（[0-9]+分鐘）"; then
+              WAIT_MIN=$(echo "$LAST_COMMENT" | grep -oE "有人正在玩手機，請等待（[0-9]+分鐘）" | grep -oE "[0-9]+")
+              echo "📱 抓包！有人正在玩手機，暫停並等待 ${WAIT_MIN} 分鐘..."
+              sleep $((WAIT_MIN * 60))
+
+              echo "⏳ 時間到！停下來等待 3 分鐘看有沒有新回覆..."
+              REPLY_DEADLINE=$(($(date +%s) + 180))
+
+              while [ $(date +%s) -lt $REPLY_DEADLINE ]; do
+                NEW_COMMENT=$(gh api "repos/${REPO}/issues/${ISSUE_NUMBER}/comments" --jq '.[-1].body // empty')
+                
+                if echo "$NEW_COMMENT" | grep -qF "他已經玩完手機了，睡覺"; then
+                  echo "😴 收到「他已經玩完手機了，睡覺」，直接跳轉至 Job 8！"
+                  exit 0 # 正常結束 Job 7，自動啟動 Job 8
+                elif echo "$NEW_COMMENT" | grep -qE "有人正在玩手機，請等待（[0-9]+分鐘）" && [ "$NEW_COMMENT" != "$LAST_COMMENT" ]; then
+                  echo "📱 再次收到玩手機等待通知，不再等了，直接跳轉至 Job 8！"
+                  exit 0
+                fi
+                sleep 10
+              done
+
+              echo "⌛ 3 分鐘內沒收到其他回覆，自動跳轉至 Job 8！"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "✅ 3 分鐘上床時間順利結束，準備睡覺！"
+
+  # ===== Job 8: 睡覺 =====
+  job8_sleep:
+    name: "8. 睡覺 (3分鐘後停止)"
+    needs: job7_bed
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 晚安！執行 3 分鐘後結束
+        run: |
+          echo "💤 晚安！執行 3 分鐘後自動停止..."
+          sleep 180
+          echo "🎉 今日所有睡前任務圓滿完成！"
